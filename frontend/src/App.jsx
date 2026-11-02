@@ -10,7 +10,7 @@ import FloatingButtons from "./components/layout/FloatingButtons";
 import StickyCard from "./components/layout/StickyCard";
 
 import Hero from "./components/home/Hero";
-import SaoJudasBanner from "./components/home/SaoJudasBanner";
+
 import PiedadeBanner from "./components/home/PiedadeBanner";
 import RetiroBanner from "./components/home/RetiroBanner";
 import SaoBeneditoBanner from "./components/home/SaoBeneditoBanner";
@@ -62,7 +62,7 @@ function PublicSite() {
       <Header siteData={siteData} theme={theme} setTheme={setTheme} />
       <StickyCard siteData={siteData} />
       <Hero siteData={siteData} />
-      <SaoJudasBanner />
+
       <PiedadeBanner />
       <RetiroBanner />
       <SaoBeneditoBanner />
