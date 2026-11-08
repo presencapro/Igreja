@@ -12,6 +12,7 @@ import StickyCard from "./components/layout/StickyCard";
 import Hero from "./components/home/Hero";
 
 import PiedadeBanner from "./components/home/PiedadeBanner";
+import SantasChagasBanner from "./components/home/SantasChagasBanner";
 import RetiroBanner from "./components/home/RetiroBanner";
 import SaoBeneditoBanner from "./components/home/SaoBeneditoBanner";
 
@@ -62,6 +63,7 @@ function PublicSite() {
       <Header siteData={siteData} theme={theme} setTheme={setTheme} />
       <StickyCard siteData={siteData} />
       <Hero siteData={siteData} />
+      <SantasChagasBanner />
 
       <PiedadeBanner />
       <RetiroBanner />

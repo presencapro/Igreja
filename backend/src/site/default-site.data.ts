@@ -75,7 +75,7 @@ export const defaultSiteData = {
     { startMonth: 9, startDay: 1, endMonth: 9, endDay: 3, title: "Festa em honra a São Benedito", location: "Comunidade São Benedito", mapLink: "" },
     { startMonth: 9, startDay: 9, endMonth: 9, endDay: 12, title: "Festa em honra a Nossa Senhora Aparecida", location: "Comunidade do Canabrava", mapLink: "" },
 
-    { startMonth: 10, startDay: 19, endMonth: 10, endDay: 22, title: "Festa em honra a Jesus das Santas Chagas", location: "Comunidade Jesus das Santas Chagas - CRISTO REI, DIA DO LEIGO.", mapLink: "" },
+    { startMonth: 10, startDay: 19, endMonth: 10, endDay: 22, title: 'Tríduo Solene em Honra a Jesus das Santas Chagas — "Por Suas Santas Chagas fomos curados e libertos"', location: "Igreja Matriz", mapLink: "" },
   ],
   rosarioFestivalInfo: {
     title: "Festa do Retiro em honra de N. Sra. do Rosário e N. Sra. das Dores",
