@@ -573,7 +573,7 @@ function getFromCache(date) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     // Formato: { v, createdAt, items }. Entradas antigas são ignoradas.
-    if (parsed && parsed.v === 7 && parsed.createdAt && Array.isArray(parsed.items)) {
+    if (parsed && parsed.v === 8 && parsed.createdAt && Array.isArray(parsed.items)) {
       const isFresh = Date.now() - parsed.createdAt < CACHE_TTL_MS;
       const isValid = parsed.items.length > 0 && parsed.items[0].nome;
       if (isFresh && isValid) {
@@ -592,7 +592,7 @@ function setCache(date, data) {
     const key = formatSantoCacheKey(date);
     localStorage.setItem(
       key,
-      JSON.stringify({ v: 7, createdAt: Date.now(), items: data })
+      JSON.stringify({ v: 8, createdAt: Date.now(), items: data })
     );
   } catch (e) {}
 }
