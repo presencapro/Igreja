@@ -1,7 +1,7 @@
 import { Routes, Route, useLocation } from "react-router-dom";
 import { useContext, useEffect } from "react";
 import { SiteContext } from "./context/SiteContext";
-import { PastoraisProvider } from "./context/PastoraisContext";
+import { AlbunsProvider } from "./context/AlbunsContext";
 import "./App.css";
 
 import Header from "./components/layout/Header";
@@ -12,7 +12,6 @@ import StickyCard from "./components/layout/StickyCard";
 import Hero from "./components/home/Hero";
 
 import PiedadeBanner from "./components/home/PiedadeBanner";
-import SantasChagasBanner from "./components/home/SantasChagasBanner";
 import RetiroBanner from "./components/home/RetiroBanner";
 import SaoBeneditoBanner from "./components/home/SaoBeneditoBanner";
 
@@ -27,9 +26,8 @@ import LiturgiaPage from "./pages/LiturgiaPage";
 import AdminPanel from "./components/admin/AdminPanel";
 import SEOMeta from "./components/layout/SEOMeta";
 
-import Pastorais from "./pages/Pastorais";
-import PastoralDetail from "./pages/PastoralDetail";
-import PastoralAccess from "./pages/PastoralAccess";
+import Albuns from "./pages/Albuns";
+import AlbumDetail from "./pages/AlbumDetail";
 
 
 function PublicSite() {
@@ -63,8 +61,6 @@ function PublicSite() {
       <Header siteData={siteData} theme={theme} setTheme={setTheme} />
       <StickyCard siteData={siteData} />
       <Hero siteData={siteData} />
-      <SantasChagasBanner />
-
       <PiedadeBanner />
       <RetiroBanner />
       <SaoBeneditoBanner />
@@ -121,7 +117,7 @@ function AdminRoute() {
 
 function App() {
   return (
-    <PastoraisProvider>
+    <AlbunsProvider>
       <Routes>
         <Route path="/" element={<PublicSite />} />
         <Route path="/celebracoes" element={<PublicSite />} />
@@ -137,11 +133,10 @@ function App() {
           }
         />
         <Route path="/acesso-secretaria" element={<AdminRoute />} />
-        <Route path="/pastorais" element={<PublicPageWrapper><Pastorais /></PublicPageWrapper>} />
-        <Route path="/pastorais/acesso" element={<PublicPageWrapper><PastoralAccess /></PublicPageWrapper>} />
-        <Route path="/pastorais/:id" element={<PublicPageWrapper><PastoralDetail /></PublicPageWrapper>} />
+        <Route path="/albuns" element={<PublicPageWrapper><Albuns /></PublicPageWrapper>} />
+        <Route path="/albuns/:id" element={<PublicPageWrapper><AlbumDetail /></PublicPageWrapper>} />
       </Routes>
-    </PastoraisProvider>
+    </AlbunsProvider>
   );
 }
 

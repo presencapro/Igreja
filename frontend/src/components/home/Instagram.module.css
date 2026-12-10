@@ -121,3 +121,17 @@
 .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.3);
 }
+
+/* Botão "Quero ser Dizimista" no padrão vinho e dourado */
+.dizimistaBtn {
+  background: linear-gradient(135deg, #4a0717 0%, #2b040d 100%) !important;
+  color: #f0d797 !important;
+  border: 1.5px solid #c59b52 !important;
+  box-shadow: 0 8px 18px rgba(43, 4, 13, 0.35) !important;
+}
+
+.dizimistaBtn:hover {
+  background: linear-gradient(135deg, #5e0a1e 0%, #3b0512 100%) !important;
+  color: #fff6d6 !important;
+  border-color: #e6c474 !important;
+}

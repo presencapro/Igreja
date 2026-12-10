@@ -40,6 +40,8 @@ lerna-debug.log*
 .tmp
 
 /data/site.json
+/data/albuns.json
+/data/album-media/
 pids
 *.pid
 *.seed

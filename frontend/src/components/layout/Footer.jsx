@@ -14,6 +14,9 @@ export default function Footer({ siteData }) {
           <p>
             <Link to="/celebracoes">Celebrações</Link>
           </p>
+          <p>
+            <Link to="/albuns">Álbum de Fotos</Link>
+          </p>
 
           <p>
             <Link to="/acesso-secretaria">Administrador</Link>

@@ -21,14 +21,18 @@ export class SiteService {
 
   constructor(private config: ConfigService) {
     const env = this.config.get<Record<string, string | undefined>>('env') ?? {};
-    const { url, serviceKey } = resolveSupabaseConfig({
-      ...process.env,
-      ...env,
-    });
+    try {
+      const { url, serviceKey } = resolveSupabaseConfig({
+        ...process.env,
+        ...env,
+      });
 
-    this.supabase = createClient(url, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+      this.supabase = createClient(url, serviceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+    } catch {
+      this.supabase = null;
+    }
   }
 
   async getSiteData() {

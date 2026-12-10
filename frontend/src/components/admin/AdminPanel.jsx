@@ -13,11 +13,14 @@ import {
   Plus,
   Trash2,
   HandCoins,
-  HandHeart,
+  Images,
+  Upload,
+  Star,
   Film,
   Download,
 } from "lucide-react";
-import { PastoraisContext } from "../../context/PastoraisContext";
+import { AlbunsContext, resolveAlbumPhotoUrl } from "../../context/AlbunsContext";
+import { compressImageFile } from "../../utils/compressImage";
 
 export default function AdminPanel({
   isAuthenticated,
@@ -54,21 +57,19 @@ export default function AdminPanel({
     }
   });
 
-  const pastoraisCtx = useContext(PastoraisContext);
-  const [pastoralForm, setPastoralForm] = useState({
-    name: "",
+  const albunsCtx = useContext(AlbunsContext);
+  const [albumForm, setAlbumForm] = useState({
+    title: "",
+    date: "",
     description: "",
-    imageUrl: "",
-    coordinator: "",
-    contact: "",
-    email: "",
-    password: "",
   });
-  const [editingPastoral, setEditingPastoral] = useState(null);
-  const [pastoralError, setPastoralError] = useState("");
-  const [pastoralSuccess, setPastoralSuccess] = useState("");
-  const [inscricoesMap, setInscricoesMap] = useState({});
-  const [loadingInscricoes, setLoadingInscricoes] = useState(false);
+  const [editingAlbum, setEditingAlbum] = useState(null);
+  const [selectedAlbumId, setSelectedAlbumId] = useState(null);
+  const [photoCaption, setPhotoCaption] = useState("");
+  const [photoUrlInput, setPhotoUrlInput] = useState("");
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [albumError, setAlbumError] = useState("");
+  const [albumSuccess, setAlbumSuccess] = useState("");
   const [uploadingInstagramVideo, setUploadingInstagramVideo] = useState(false);
   const [instagramVideoMessage, setInstagramVideoMessage] = useState("");
   const [instagramVideoError, setInstagramVideoError] = useState(false);
@@ -99,101 +100,160 @@ export default function AdminPanel({
     }
   }
 
-  function handlePastoralFormChange(event) {
+  const selectedAlbum =
+    albunsCtx.albuns.find((a) => a.id === selectedAlbumId) || null;
+
+  function handleAlbumFormChange(event) {
     const { name, value } = event.target;
-    setPastoralForm((prev) => ({ ...prev, [name]: value }));
-    setPastoralError("");
-    setPastoralSuccess("");
+    setAlbumForm((prev) => ({ ...prev, [name]: value }));
+    setAlbumError("");
+    setAlbumSuccess("");
   }
 
-  function startEditPastoral(p) {
-    setEditingPastoral(p);
-    setPastoralForm({
-      name: p.name || "",
-      description: p.description || "",
-      imageUrl: p.imageUrl || "",
-      coordinator: p.coordinator || "",
-      contact: p.contact || "",
-      email: p.email || "",
-      password: "",
+  function startEditAlbum(album) {
+    setEditingAlbum(album);
+    setAlbumForm({
+      title: album.title || "",
+      date: album.date || "",
+      description: album.description || "",
     });
-    setPastoralError("");
-    setPastoralSuccess("");
+    setAlbumError("");
+    setAlbumSuccess("");
   }
 
-  async function submitPastoral(event) {
+  function cancelEditAlbum() {
+    setEditingAlbum(null);
+    setAlbumForm({ title: "", date: "", description: "" });
+    setAlbumError("");
+    setAlbumSuccess("");
+  }
+
+  async function submitAlbum(event) {
     event.preventDefault();
-    setPastoralError("");
-    setPastoralSuccess("");
-    if (!pastoralForm.name.trim()) {
-      setPastoralError("O nome da pastoral é obrigatório.");
+    setAlbumError("");
+    setAlbumSuccess("");
+    if (!albumForm.title.trim()) {
+      setAlbumError("O título do álbum é obrigatório.");
       return;
     }
     try {
-      if (editingPastoral) {
-        const payload = { ...pastoralForm };
-        if (!payload.password) delete payload.password;
-        await pastoraisCtx.adminUpdatePastoral(editingPastoral.id, payload);
-        setPastoralSuccess("Pastoral atualizada com sucesso!");
+      if (editingAlbum) {
+        await albunsCtx.adminUpdateAlbum(editingAlbum.id, albumForm);
+        setAlbumSuccess("Álbum atualizado com sucesso!");
+        setEditingAlbum(null);
       } else {
-        if (!pastoralForm.email.trim() || !pastoralForm.password) {
-          setPastoralError("Informe e-mail e senha para a pastoral acessar seu painel.");
-          return;
-        }
-        await pastoraisCtx.adminCreatePastoral(pastoralForm);
-        setPastoralSuccess("Pastoral criada com sucesso!");
+        const created = await albunsCtx.adminCreateAlbum(albumForm);
+        setSelectedAlbumId(created.id);
+        setAlbumSuccess("Álbum criado! Agora você já pode enviar as fotos abaixo.");
       }
-      setEditingPastoral(null);
-      setPastoralForm({
-        name: "",
-        description: "",
-        imageUrl: "",
-        coordinator: "",
-        contact: "",
-        email: "",
-        password: "",
-      });
+      setAlbumForm({ title: "", date: "", description: "" });
     } catch (error) {
-      setPastoralError(error.message || "Não foi possível salvar a pastoral.");
+      setAlbumError(error.message || "Não foi possível salvar o álbum.");
     }
   }
 
-  function cancelEditPastoral() {
-    setEditingPastoral(null);
-    setPastoralForm({
-      name: "",
-      description: "",
-      imageUrl: "",
-      coordinator: "",
-      contact: "",
-      email: "",
-      password: "",
-    });
-    setPastoralError("");
-    setPastoralSuccess("");
-  }
-
-  async function deletePastoral(p) {
-    if (!window.confirm(`Excluir a pastoral "${p.name}"? Esta ação não pode ser desfeita.`)) {
+  async function handleDeleteAlbum(album) {
+    if (
+      !window.confirm(
+        `Excluir o álbum "${album.title}" e todas as suas fotos? Esta ação não pode ser desfeita.`
+      )
+    ) {
       return;
     }
+    setAlbumError("");
+    setAlbumSuccess("");
     try {
-      await pastoraisCtx.adminDeletePastoral(p.id);
-      setPastoralSuccess("Pastoral excluída.");
+      await albunsCtx.adminDeleteAlbum(album.id);
+      if (selectedAlbumId === album.id) setSelectedAlbumId(null);
+      if (editingAlbum?.id === album.id) cancelEditAlbum();
+      setAlbumSuccess("Álbum excluído.");
     } catch (error) {
-      setPastoralError(error.message || "Não foi possível excluir.");
+      setAlbumError(error.message || "Não foi possível excluir o álbum.");
     }
   }
 
-  async function toggleInscricoes(p) {
-    setLoadingInscricoes(true);
+  async function handlePhotosUpload(event) {
+    const files = event.target.files;
+    if (!files || files.length === 0 || !selectedAlbum) return;
+
+    for (const file of Array.from(files)) {
+      if (file.size > 10 * 1024 * 1024) {
+        setAlbumError(`A foto "${file.name}" excede o limite de 10 MB.`);
+        event.target.value = "";
+        return;
+      }
+    }
+
+    setUploadingPhotos(true);
+    setAlbumError("");
+    setAlbumSuccess("");
     try {
-      const data = await pastoraisCtx.adminListInscricoes(p.id);
-      setInscricoesMap((prev) => ({ ...prev, [p.id]: data }));
+      const processedFiles = await Promise.all(
+        Array.from(files).map((file) => compressImageFile(file))
+      );
+      await albunsCtx.adminUploadPhotos(selectedAlbum.id, processedFiles, photoCaption);
+      setPhotoCaption("");
+      setAlbumSuccess(
+        processedFiles.length === 1
+          ? "Foto enviada com sucesso!"
+          : `${processedFiles.length} fotos enviadas com sucesso!`
+      );
     } catch (error) {
-      setPastoralError(error.message || "Não foi possível carregar as inscrições.");
+      setAlbumError(error.message || "Não foi possível enviar as fotos.");
     } finally {
-      setLoadingInscricoes(false);
+      setUploadingPhotos(false);
+      event.target.value = "";
+    }
+  }
+
+  async function handleAddPhotoByUrl(event) {
+    event.preventDefault();
+    if (!selectedAlbum) return;
+    if (!photoUrlInput.trim()) {
+      setAlbumError("Informe o link da imagem.");
+      return;
+    }
+    setUploadingPhotos(true);
+    setAlbumError("");
+    setAlbumSuccess("");
+    try {
+      await albunsCtx.adminAddPhotoByUrl(
+        selectedAlbum.id,
+        photoUrlInput.trim(),
+        photoCaption
+      );
+      setPhotoUrlInput("");
+      setPhotoCaption("");
+      setAlbumSuccess("Foto adicionada ao álbum!");
+    } catch (error) {
+      setAlbumError(error.message || "Não foi possível adicionar a foto.");
+    } finally {
+      setUploadingPhotos(false);
+    }
+  }
+
+  async function handleDeletePhoto(photoId) {
+    if (!selectedAlbum) return;
+    if (!window.confirm("Remover esta foto do álbum?")) return;
+    setAlbumError("");
+    setAlbumSuccess("");
+    try {
+      await albunsCtx.adminDeletePhoto(selectedAlbum.id, photoId);
+      setAlbumSuccess("Foto removida.");
+    } catch (error) {
+      setAlbumError(error.message || "Não foi possível remover a foto.");
+    }
+  }
+
+  async function handleSetAlbumCover(photoUrl) {
+    if (!selectedAlbum) return;
+    setAlbumError("");
+    setAlbumSuccess("");
+    try {
+      await albunsCtx.adminUpdateAlbum(selectedAlbum.id, { coverUrl: photoUrl });
+      setAlbumSuccess("Foto de capa atualizada!");
+    } catch (error) {
+      setAlbumError(error.message || "Não foi possível definir a capa.");
     }
   }
 
@@ -369,11 +429,11 @@ export default function AdminPanel({
                   </button>
                   <button
                     type="button"
-                    className={`sidebar-tab-btn ${adminTab === "pastorais" ? "active" : ""}`}
-                    onClick={() => setAdminTab("pastorais")}
+                    className={`sidebar-tab-btn ${adminTab === "albuns" ? "active" : ""}`}
+                    onClick={() => setAdminTab("albuns")}
                   >
-                    <HandHeart size={18} />
-                    <span>Pastorais e Movimentos</span>
+                    <Images size={18} />
+                    <span>Álbum de Fotos</span>
                   </button>
                 </nav>
               </aside>
@@ -390,7 +450,7 @@ export default function AdminPanel({
                     {adminTab === "instagram" && "Destaque do Instagram"}
                     {adminTab === "avisos" && "Avisos / Mural"}
                     {adminTab === "doacoes" && "Doações recebidas"}
-                    {adminTab === "pastorais" && "Pastorais e Movimentos"}
+                    {adminTab === "albuns" && "Álbum de Fotos"}
                   </h3>
                   <p className="tab-explanation">
                     {adminTab === "geral" &&
@@ -409,8 +469,8 @@ export default function AdminPanel({
                       "Escreva avisos e comunicados (um por linha) que aparecerão em destaque dourado imediatamente acima do calendário de celebrações."}
                     {adminTab === "doacoes" &&
                       "Veja as doações registradas pelos fiéis com nome, telefone e valor."}
-                    {adminTab === "pastorais" &&
-                      "Crie e gerencie as pastorais e movimentos. Cada pastoral recebe e-mail e senha próprios para publicar seu blog e acompanhar as inscrições."}
+                    {adminTab === "albuns" &&
+                      "Crie álbuns de fotos das festas, missas e eventos da paróquia e envie imagens diretamente do seu computador ou celular."}
                   </p>
                 </div>
 
@@ -774,113 +834,67 @@ export default function AdminPanel({
                     </div>
                   )}
 
-                  {adminTab === "pastorais" && (
+                  {adminTab === "albuns" && (
                     <div className="admin-fields-stack">
                       <div className="mass-times-management-card">
                         <div className="mass-times-header">
                           <h4>
-                            {editingPastoral
-                              ? `Editar: ${editingPastoral.name}`
-                              : "Nova Pastoral / Movimento"}
+                            {editingAlbum
+                              ? `Editar álbum: ${editingAlbum.title}`
+                              : "Criar Novo Álbum"}
                           </h4>
-                          {editingPastoral && (
+                          {editingAlbum && (
                             <button
                               type="button"
-                              onClick={cancelEditPastoral}
+                              onClick={cancelEditAlbum}
                               className="btn-toggle-editor"
                             >
                               Cancelar edição
                             </button>
                           )}
                         </div>
-                        <form onSubmit={submitPastoral}>
+                        <form onSubmit={submitAlbum}>
                           <div className="admin-fields-row">
                             <div className="form-group-admin">
-                              <label>Nome *</label>
+                              <label>Título do Álbum *</label>
                               <input
-                                name="name"
-                                value={pastoralForm.name}
-                                onChange={handlePastoralFormChange}
-                                placeholder="Ex: Pastoral da Criança"
+                                name="title"
+                                value={albumForm.title}
+                                onChange={handleAlbumFormChange}
+                                placeholder="Ex: Festa de Nossa Senhora do Carmo 2026"
+                                required
                               />
                             </div>
                             <div className="form-group-admin">
-                              <label>Coordenador(a)</label>
+                              <label>Data do Evento</label>
                               <input
-                                name="coordinator"
-                                value={pastoralForm.coordinator}
-                                onChange={handlePastoralFormChange}
-                                placeholder="Nome do responsável"
-                              />
-                            </div>
-                          </div>
-                          <div className="admin-fields-row">
-                            <div className="form-group-admin">
-                              <label>E-mail de acesso</label>
-                              <input
-                                name="email"
-                                type="email"
-                                value={pastoralForm.email}
-                                onChange={handlePastoralFormChange}
-                                placeholder="pastoral@exemplo.com"
-                                required={!editingPastoral}
-                              />
-                              <span className="field-hint">
-                                Usado pela pastoral para entrar no painel.
-                              </span>
-                            </div>
-                            <div className="form-group-admin">
-                              <label>{editingPastoral ? "Nova senha (opcional)" : "Senha de acesso"}</label>
-                              <input
-                                name="password"
-                                type="password"
-                                value={pastoralForm.password}
-                                onChange={handlePastoralFormChange}
-                                placeholder={editingPastoral ? "Deixe em branco para manter" : "Senha da pastoral"}
-                                required={!editingPastoral}
-                              />
-                            </div>
-                          </div>
-                          <div className="admin-fields-row">
-                            <div className="form-group-admin">
-                              <label>Foto / Imagem (URL)</label>
-                              <input
-                                name="imageUrl"
-                                value={pastoralForm.imageUrl}
-                                onChange={handlePastoralFormChange}
-                                placeholder="https://exemplo.com/foto.jpg"
-                              />
-                            </div>
-                            <div className="form-group-admin">
-                              <label>Contato / WhatsApp</label>
-                              <input
-                                name="contact"
-                                value={pastoralForm.contact}
-                                onChange={handlePastoralFormChange}
-                                placeholder="(31) 99999-9999"
+                                name="date"
+                                value={albumForm.date}
+                                onChange={handleAlbumFormChange}
+                                placeholder="Ex: 16 de julho de 2026"
                               />
                             </div>
                           </div>
                           <div className="form-group-admin">
-                            <label>Descrição / Sobre a pastoral</label>
+                            <label>Descrição (opcional)</label>
                             <textarea
                               name="description"
-                              rows="3"
-                              value={pastoralForm.description}
-                              onChange={handlePastoralFormChange}
-                              placeholder="Conte um pouco sobre a pastoral, encontros, horários..."
+                              rows="2"
+                              value={albumForm.description}
+                              onChange={handleAlbumFormChange}
+                              placeholder="Breve descrição sobre a celebração ou evento..."
                             />
                           </div>
-                          {pastoralError && (
-                            <div className="save-message-alert alert-error">{pastoralError}</div>
+                          {albumError && (
+                            <div className="save-message-alert alert-error">{albumError}</div>
                           )}
-                          {pastoralSuccess && (
-                            <div className="save-message-alert alert-success">{pastoralSuccess}</div>
+                          {albumSuccess && (
+                            <div className="save-message-alert alert-success">{albumSuccess}</div>
                           )}
                           <div className="admin-card-actions" style={{ marginTop: "1rem" }}>
                             <button className="btn-admin-save" type="submit">
                               <Save size={18} />
-                              <span>{editingPastoral ? "Salvar alterações" : "Criar pastoral"}</span>
+                              <span>{editingAlbum ? "Salvar álbum" : "Criar álbum"}</span>
                             </button>
                           </div>
                         </form>
@@ -888,87 +902,241 @@ export default function AdminPanel({
 
                       <div className="mass-times-management-card">
                         <div className="mass-times-header">
-                          <h4>Pastorais cadastradas</h4>
+                          <h4>Álbuns cadastrados ({albunsCtx.albuns.length})</h4>
                         </div>
-                        {pastoraisCtx.loading ? (
-                          <p className="field-hint">Carregando...</p>
-                        ) : pastoraisCtx.pastorais.length === 0 ? (
-                          <p className="field-hint">Nenhuma pastoral cadastrada ainda.</p>
+                        {albunsCtx.loading ? (
+                          <p className="field-hint">Carregando álbuns...</p>
+                        ) : albunsCtx.albuns.length === 0 ? (
+                          <p className="field-hint">
+                            Nenhum álbum criado ainda. Crie o primeiro álbum acima para enviar fotos.
+                          </p>
                         ) : (
                           <div className="mass-times-list">
-                            {pastoraisCtx.pastorais.map((p) => (
-                              <div key={p.id} className="mass-time-item" style={{ gridTemplateColumns: "minmax(0,1fr) auto auto" }}>
-                                <div className="mass-time-field">
-                                  <strong>{p.name}</strong>
-                                  <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginTop: "0.2rem" }}>
-                                    {p.coordinator && `Coordenador: ${p.coordinator}`}
-                                    {p.contact && ` • ${p.contact}`}
-                                    {p.email && ` • ${p.email}`}
+                            {albunsCtx.albuns.map((album) => {
+                              const cover = resolveAlbumPhotoUrl(
+                                album.coverUrl || album.photos?.[0]?.url || ""
+                              );
+                              const isSelected = selectedAlbumId === album.id;
+                              const count = album.photosCount ?? album.photos?.length ?? 0;
+
+                              return (
+                                <div
+                                  key={album.id}
+                                  className="mass-time-item"
+                                  style={{
+                                    gridTemplateColumns: "72px minmax(0,1fr) auto",
+                                    alignItems: "center",
+                                    borderColor: isSelected ? "var(--accent)" : undefined,
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      width: "72px",
+                                      height: "54px",
+                                      borderRadius: "8px",
+                                      overflow: "hidden",
+                                      background: "rgba(0,0,0,0.08)",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                    }}
+                                  >
+                                    {cover ? (
+                                      <img
+                                        src={cover}
+                                        alt={album.title}
+                                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                      />
+                                    ) : (
+                                      <Images size={22} style={{ opacity: 0.45 }} />
+                                    )}
                                   </div>
-                                  <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-                                    {p.postsCount ?? 0} publicação(ões) •{" "}
-                                    {p.inscricoesCount ?? 0} inscrição(ões)
+                                  <div className="mass-time-field">
+                                    <strong>{album.title}</strong>
+                                    <div style={{ fontSize: "0.82rem", color: "var(--muted)", marginTop: "0.2rem" }}>
+                                      {album.date ? `${album.date} • ` : ""}
+                                      {count} {count === 1 ? "foto" : "fotos"}
+                                    </div>
+                                  </div>
+                                  <div className="mass-time-actions" style={{ gap: "0.5rem", flexWrap: "wrap" }}>
+                                    <button
+                                      type="button"
+                                      className={`btn-toggle-editor ${isSelected ? "active" : ""}`}
+                                      onClick={() =>
+                                        setSelectedAlbumId(isSelected ? null : album.id)
+                                      }
+                                    >
+                                      {isSelected ? "Fechar fotos" : "Fotos"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-toggle-editor"
+                                      onClick={() => startEditAlbum(album)}
+                                    >
+                                      Editar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-remove-time"
+                                      onClick={() => handleDeleteAlbum(album)}
+                                      title="Excluir álbum"
+                                      style={{ margin: 0 }}
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
                                   </div>
                                 </div>
-                                <div className="mass-time-actions" style={{ flexDirection: "column", gap: "0.5rem" }}>
-                                  <button
-                                    type="button"
-                                    className="btn-toggle-editor"
-                                    onClick={() => toggleInscricoes(p)}
-                                    disabled={loadingInscricoes}
-                                  >
-                                    Inscrições
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn-toggle-editor"
-                                    onClick={() => startEditPastoral(p)}
-                                  >
-                                    Editar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn-remove-time"
-                                    onClick={() => deletePastoral(p)}
-                                    title="Excluir pastoral"
-                                    style={{ margin: 0 }}
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>
 
-                      {Object.keys(inscricoesMap).length > 0 && (
+                      {selectedAlbum && (
                         <div className="mass-times-management-card">
                           <div className="mass-times-header">
-                            <h4>Inscrições</h4>
+                            <h4>Fotos de: {selectedAlbum.title}</h4>
+                            <span className="field-hint">
+                              {(selectedAlbum.photos || []).length}{" "}
+                              {(selectedAlbum.photos || []).length === 1 ? "foto" : "fotos"}
+                            </span>
                           </div>
-                          {Object.entries(inscricoesMap).map(([pastoralId, list]) => {
-                            const p = pastoraisCtx.pastorais.find((x) => x.id === pastoralId);
-                            return (
-                              <div key={pastoralId} style={{ marginBottom: "1.25rem" }}>
-                                <strong style={{ color: "var(--primary)" }}>{p?.name ?? "Pastoral"}</strong>
-                                {list.length === 0 ? (
-                                  <p className="field-hint">Nenhuma inscrição.</p>
-                                ) : (
-                                  list.map((i) => (
-                                    <div key={i.id} className="donation-item" style={{ marginTop: "0.5rem" }}>
-                                      <div>
-                                        <strong>{i.name}</strong>
-                                        {i.email && <p>{i.email}</p>}
-                                        {i.phone && <p>{i.phone}</p>}
-                                        {i.message && <p>{i.message}</p>}
-                                      </div>
+
+                          <div className="form-group-admin" style={{ marginBottom: "1rem" }}>
+                            <label>Legenda opcional (aplicada às próximas fotos enviadas)</label>
+                            <input
+                              type="text"
+                              value={photoCaption}
+                              onChange={(e) => setPhotoCaption(e.target.value)}
+                              placeholder="Ex: Procissão de abertura na Igreja Matriz"
+                            />
+                          </div>
+
+                          <div className="form-group-admin" style={{ marginBottom: "1rem" }}>
+                            <label htmlFor="album-photos-upload">
+                              <Upload size={15} style={{ verticalAlign: "middle", marginRight: "0.35rem" }} />
+                              Enviar fotos do computador ou celular (JPG, PNG, WebP — até 10 MB cada)
+                            </label>
+                            <input
+                              id="album-photos-upload"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                              multiple
+                              onChange={handlePhotosUpload}
+                              disabled={uploadingPhotos}
+                            />
+                            {uploadingPhotos && (
+                              <span className="field-hint">Enviando fotos... aguarde.</span>
+                            )}
+                          </div>
+
+                          <form
+                            onSubmit={handleAddPhotoByUrl}
+                            style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginBottom: "1.25rem" }}
+                          >
+                            <input
+                              type="url"
+                              value={photoUrlInput}
+                              onChange={(e) => setPhotoUrlInput(e.target.value)}
+                              placeholder="Ou cole o link (URL) de uma imagem externa..."
+                              style={{ flex: "1 1 240px" }}
+                              disabled={uploadingPhotos}
+                            />
+                            <button
+                              type="submit"
+                              className="btn-toggle-editor"
+                              disabled={uploadingPhotos}
+                            >
+                              <Plus size={15} /> Adicionar por link
+                            </button>
+                          </form>
+
+                          {(selectedAlbum.photos || []).length === 0 ? (
+                            <p className="field-hint">
+                              Este álbum ainda não tem fotos. Selecione arquivos acima para começar.
+                            </p>
+                          ) : (
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                                gap: "0.85rem",
+                              }}
+                            >
+                              {selectedAlbum.photos.map((photo) => {
+                                const src = resolveAlbumPhotoUrl(photo.url);
+                                const isCover = selectedAlbum.coverUrl === photo.url;
+                                return (
+                                  <div
+                                    key={photo.id}
+                                    style={{
+                                      border: isCover
+                                        ? "2px solid var(--accent)"
+                                        : "1px solid var(--border)",
+                                      borderRadius: "10px",
+                                      overflow: "hidden",
+                                      background: "var(--surface)",
+                                      display: "flex",
+                                      flexDirection: "column",
+                                    }}
+                                  >
+                                    <div style={{ aspectRatio: "4 / 3", overflow: "hidden" }}>
+                                      <img
+                                        src={src}
+                                        alt={photo.caption || selectedAlbum.title}
+                                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                                      />
                                     </div>
-                                  ))
-                                )}
-                              </div>
-                            );
-                          })}
+                                    {photo.caption && (
+                                      <div
+                                        style={{
+                                          fontSize: "0.76rem",
+                                          color: "var(--muted)",
+                                          padding: "0.35rem 0.5rem 0",
+                                          overflow: "hidden",
+                                          textOverflow: "ellipsis",
+                                          whiteSpace: "nowrap",
+                                        }}
+                                        title={photo.caption}
+                                      >
+                                        {photo.caption}
+                                      </div>
+                                    )}
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        gap: "0.35rem",
+                                        padding: "0.45rem 0.5rem",
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        className="btn-toggle-editor"
+                                        style={{ fontSize: "0.74rem", padding: "0.25rem 0.5rem" }}
+                                        onClick={() => handleSetAlbumCover(photo.url)}
+                                        disabled={isCover}
+                                        title="Definir como foto de capa"
+                                      >
+                                        <Star size={12} style={{ marginRight: "0.2rem" }} />
+                                        {isCover ? "Capa" : "Usar capa"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn-remove-time"
+                                        style={{ margin: 0, padding: "0.3rem" }}
+                                        onClick={() => handleDeletePhoto(photo.id)}
+                                        title="Remover foto"
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1011,7 +1179,7 @@ export default function AdminPanel({
                 </div>
 
                 {/* Footer Save & Restore Actions */}
-                {adminTab !== "instagram" && (
+                {adminTab !== "instagram" && adminTab !== "albuns" && (
                   <div className="admin-card-actions">
                   <button
                     className="btn-admin-save"
@@ -1032,7 +1200,7 @@ export default function AdminPanel({
                   </div>
                 )}
 
-                {adminTab !== "instagram" && saveMessage && (
+                {adminTab !== "instagram" && adminTab !== "albuns" && saveMessage && (
                   <div
                     className={`save-message-alert ${saveStatus === "success" ? "alert-success" : "alert-error"}`}
                   >

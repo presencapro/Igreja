@@ -39,14 +39,13 @@ export default function Header({ siteData, theme, setTheme }) {
           <nav className={`${styles.navHalf} ${styles.navLeft} ${menuOpen ? styles.isOpen : ""}`}>
             <Link to="/celebracoes" onClick={closeMenu}>Celebrações</Link>
             <Link to="/secretaria" onClick={closeMenu}>Secretaria</Link>
-            <Link to="/pastorais" onClick={closeMenu}>Pastorais e Movimentos</Link>
+            <Link to="/albuns" onClick={closeMenu}>Álbum de Fotos</Link>
             <Link to="/liturgia" onClick={closeMenu}>Liturgia e Santo do Dia</Link>
 
             {/* Nav do mobile extra - No desktop esse menuSome */}
             <div className={styles.mobileExtraLinks}>
               <Link to="/mapa" onClick={closeMenu}>Mapa</Link>
               <Link to="/instagram" onClick={closeMenu}>Instagram</Link>
-              <Link to="/pastorais/acesso" onClick={closeMenu}>Acesso da Pastoral</Link>
               <Link to="/acesso-secretaria" className={styles.navAdmin} onClick={closeMenu}>Admin</Link>
             </div>
           </nav>

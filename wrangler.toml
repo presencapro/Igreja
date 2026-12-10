@@ -1,12 +1,15 @@
 name = "igreja"
 main = "cloudflare/worker.js"
 compatibility_date = "2026-10-04"
+keep_vars = true
 
 [assets]
 directory = "./frontend/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = [
+  "/api",
+  "/api/*",
   "/api-cancaonova",
   "/api-cancaonova/*",
   "/api-ftdv",
@@ -15,3 +18,6 @@ run_worker_first = [
   "/api-santo/*"
 ]
 
+[[kv_namespaces]]
+binding = "ALBUNS_KV"
+id = "03a08bf393064f7992daee7ba4292462"

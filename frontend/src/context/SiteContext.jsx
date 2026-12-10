@@ -1,9 +1,9 @@
 import { createContext, useState, useEffect, useMemo, useCallback } from "react";
 import { parishData as initialParishData } from "../data";
+import { BACKEND_URL } from "../utils/apiBase";
 
 export const SiteContext = createContext();
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3000";
 const STORAGE_KEY = "paroquia-site-data-v1";
 const AUTH_TOKEN_KEY = "paroquia-admin-token-v1";
 

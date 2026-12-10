@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { generatePixPayload } from "../../utils/pix";
+import { BACKEND_URL } from "../../utils/apiBase";
 
 const DONATION_STORAGE_KEY = "paroquia-doacoes-v1";
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3000";
 
 export default function PixSection({ siteData }) {
   const [selectedValue, setSelectedValue] = useState("10");

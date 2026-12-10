@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Heart, MessageCircle, Send, Bookmark } from "lucide-react";
-import "./Instagram.module.css";
+import styles from "./Instagram.module.css";
+
+function getSecretariaWhatsAppUrl(phone, message) {
+  const digits = (phone || "3137141018").replace(/\D/g, "");
+  const withCountry = digits.startsWith("55") ? digits : `55${digits}`;
+  return `https://wa.me/${withCountry}?text=${encodeURIComponent(message)}`;
+}
 
 function getInstagramHandle(url) {
   if (!url) return "@paroquia";
@@ -22,6 +28,10 @@ export default function Instagram({ siteData }) {
   const instagramHandle = getInstagramHandle(siteData.links.instagramProfile);
   const instagramReelUrl = getInstagramReelUrl(siteData.links.instagramPost);
   const videoUrl = siteData.instagramVideoUrl || "/instagram-reel.mp4";
+  const dizimistaWhatsAppUrl = getSecretariaWhatsAppUrl(
+    siteData?.phone,
+    "Quero ser dizimista"
+  );
 
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(2336);
@@ -150,12 +160,13 @@ export default function Instagram({ siteData }) {
         </div>
       </section>
 
-      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>
         <a
           className="btn-secondary"
           href={siteData.links.instagramProfile}
           target="_blank"
           rel="noreferrer"
+          style={{ marginTop: 0 }}
         >
           Ver perfil oficial no Instagram
         </a>
@@ -164,6 +175,14 @@ export default function Instagram({ siteData }) {
           href="#doacao"
         >
           Doação
+        </a>
+        <a
+          className={`btn-primary ${styles.dizimistaBtn}`}
+          href={dizimistaWhatsAppUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Quero ser Dizimista
         </a>
       </div>
     </section>
